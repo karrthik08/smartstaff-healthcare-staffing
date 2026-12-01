@@ -23,6 +23,7 @@ internal static class NpgsqlConnectionStringFactory
             MinPoolSize = NonNegative("POSTGRES_MIN_POOL_SIZE", 0),
             Timeout = Positive("POSTGRES_CONNECT_TIMEOUT", 15),
             ConnectionIdleLifetime = Positive("POSTGRES_CONNECTION_IDLE_SECONDS", 60)
+            SslMode = SslMode.Require
         };
         return builder.ConnectionString;
     }
