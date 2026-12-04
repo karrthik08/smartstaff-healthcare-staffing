@@ -41,8 +41,8 @@ public static class AuthCookies
     private static CookieOptions RefreshOptions(HttpRequest request, DateTimeOffset expires) => new()
     {
         HttpOnly = true,
-        Secure = UseSecureCookies(request),
-        SameSite = SameSiteMode.Strict,
+        Secure = true,
+        SameSite = SameSiteMode.None,
         Path = "/api/auth",
         Expires = expires
     };
@@ -50,8 +50,8 @@ public static class AuthCookies
     private static CookieOptions CsrfOptions(HttpRequest request) => new()
     {
         HttpOnly = false,
-        Secure = UseSecureCookies(request),
-        SameSite = SameSiteMode.Strict,
+        Secure = true,
+        SameSite = SameSiteMode.None,
         Path = "/"
     };
 

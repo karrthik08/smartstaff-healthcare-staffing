@@ -74,6 +74,20 @@ public sealed class AuthController : ControllerBase
         return Session(result.Value);
     }
 
+    [HttpGet("csrf")]
+    [AllowAnonymous]
+    public IActionResult GetCsrf()
+    {
+        if (!Request.Cookies.TryGetValue(AuthCookies.CsrfName, out var csrf)
+            || string.IsNullOrWhiteSpace(csrf))
+        {
+            return Unauthorized();
+        }
+
+        Response.Headers.CacheControl = "no-store";
+        return Ok(new { csrfToken = csrf });
+    }
+
     [HttpPost("refresh")]
     [AllowAnonymous]
     public async Task<IActionResult> Refresh(CancellationToken cancellationToken)
@@ -174,6 +188,7 @@ public sealed class AuthController : ControllerBase
         {
             accessToken = access.Token,
             expiresAt = access.ExpiresAt,
+            csrfToken = csrf,
             user = session.User
         });
     }

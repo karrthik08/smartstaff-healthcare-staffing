@@ -1,5 +1,5 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
-import { getAccessToken, setAccessToken } from '../auth/session'
+import { getAccessToken, setAccessToken, getCsrfToken, setCsrfToken } from '../auth/session'
 
 const baseURL = import.meta.env.VITE_API_URL ?? ''
 
@@ -9,19 +9,13 @@ export const apiClient = axios.create({
   withCredentials: true,
 })
 
-function readCookie(name: string) {
-  const prefix = `${name}=`
-  const match = document.cookie.split('; ').find((row) => row.startsWith(prefix))
-  return match ? decodeURIComponent(match.slice(prefix.length)) : null
-}
-
 function applyAuth(config: InternalAxiosRequestConfig) {
   const token = getAccessToken()
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
 
-  const csrf = readCookie('smartstaff.csrf')
+  const csrf = getCsrfToken()
   if (csrf) {
     config.headers['X-CSRF-TOKEN'] = csrf
   }
@@ -29,7 +23,7 @@ function applyAuth(config: InternalAxiosRequestConfig) {
   return config
 }
 
-let refreshPromise: Promise<{ accessToken: string; user: AuthUserShape } | null> | null = null
+let refreshPromise: Promise<{ accessToken: string; csrfToken: string; user: AuthUserShape } | null> | null = null
 let notifyRefreshFailure = false
 
 type AuthUserShape = {
@@ -46,18 +40,34 @@ export function refreshSession(notifyOnFailure = false) {
   }
 
   if (!refreshPromise) {
-    refreshPromise = axios
-      .post<{ accessToken: string; user: AuthUserShape }>(
+    refreshPromise = (async () => {
+      let csrf = getCsrfToken()
+
+      if (!csrf) {
+        const response = await axios.get<{ csrfToken: string }>(
+          '/api/auth/csrf',
+          {
+            baseURL,
+            withCredentials: true,
+          },
+        )
+        csrf = response.data.csrfToken
+        setCsrfToken(csrf)
+      }
+
+      return axios.post<{ accessToken: string; csrfToken: string; user: AuthUserShape }>(
         '/api/auth/refresh',
         {},
         {
           baseURL,
           withCredentials: true,
-          headers: { 'X-CSRF-TOKEN': readCookie('smartstaff.csrf') ?? '' },
+          headers: { 'X-CSRF-TOKEN': csrf },
         },
       )
+    })()
       .then((response) => {
         setAccessToken(response.data.accessToken)
+        setCsrfToken(response.data.csrfToken)
         return response.data
       })
       .catch(() => {

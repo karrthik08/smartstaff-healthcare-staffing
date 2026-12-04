@@ -1,5 +1,5 @@
 import { apiClient, refreshSession } from './client'
-import { setAccessToken } from '../auth/session'
+import { setAccessToken, setCsrfToken } from '../auth/session'
 
 export type AuthUser = {
   id: string
@@ -13,6 +13,7 @@ export type AuthUser = {
 type SessionResponse = {
   accessToken: string
   expiresAt: string
+  csrfToken: string
   user: AuthUser
 }
 
@@ -27,6 +28,7 @@ export type RegisterInput = {
 export async function login(email: string, password: string) {
   const response = await apiClient.post<SessionResponse>('/api/auth/login', { email, password })
   setAccessToken(response.data.accessToken)
+  setCsrfToken(response.data.csrfToken)
   return response.data.user
 }
 
